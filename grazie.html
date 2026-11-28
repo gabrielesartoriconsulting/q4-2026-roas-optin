@@ -64,17 +64,112 @@
 
       <div class="vsl-frame" data-vsl="thankyou">
         <div id="vidalytics_embed_Qo7FZ9rSbkFfkS5q" style="width: 100%; position:relative; padding-top: 56.25%;"></div>
-        <script type="text/javascript">
-        (function (v, i, d, a, l, y, t, c, s) {
-            y='_'+d.toLowerCase();c=d+'L';if(!v[d]){v[d]={};}if(!v[c]){v[c]={};}if(!v[y]){v[y]={};}var vl='Loader',vli=v[y][vl],vsl=v[c][vl + 'Script'],vlf=v[c][vl + 'Loaded'],ve='Embed';
-            if (!vsl){vsl=function(u,cb){
-                if(t){cb();return;}s=i.createElement("script");s.type="text/javascript";s.async=1;s.src=u;
-                if(s.readyState){s.onreadystatechange=function(){if(s.readyState==="loaded"||s.readyState=="complete"){s.onreadystatechange=null;vlf=1;cb();}};}else{s.onload=function(){vlf=1;cb();};}
-                i.getElementsByTagName("head")[0].appendChild(s);
-            };}
-            vsl(l+'loader.min.js',function(){if(!vli){var vlc=v[c][vl];vli=new vlc();}vli.loadScript(l+'player.min.js',function(){var vec=v[d][ve];t=new vec();t.run(a);});});
-        })(window, document, 'Vidalytics', 'vidalytics_embed_Qo7FZ9rSbkFfkS5q', 'https://fast.vidalytics.com/embeds/mfTzAkpp/Qo7FZ9rSbkFfkS5q/');
-        </script>
+        <script>/* Player VSL (task #857): il posto del player in _vidalytics, subito, prima dello script defer. */
+(function (w, id) {
+  var y = w._vidalytics = w._vidalytics || {};
+  var e = y.embeds = y.embeds || {};
+  var d = e[id] = e[id] || {};
+  if (d.player) {
+    return;
+  }
+  var coda = [];
+  var fallito = null;
+  var p = { __svp: true, __segnaposto: coda, __inoltra: true };
+  var metti = function (nome, comando, valore) {
+    p[nome] = function () {
+      if (p.__vero) {
+        return typeof p.__vero[nome] === 'function' ? p.__vero[nome].apply(p.__vero, arguments) : valore;
+      }
+      var a = [].slice.call(arguments);
+      if (nome === 'play') {
+        if (fallito) {
+          return Promise.reject(fallito);
+        }
+        return new Promise(function (ok, no) { coda.push([nome, a, ok, no]); });
+      }
+      if (!fallito && (comando || a.length)) {
+        coda.push([nome, a]);
+      }
+      return valore;
+    };
+  };
+  metti('on', 1); metti('off', 1); metti('play', 1); metti('pause', 1); metti('mute', 1); metti('unmute', 1);
+  metti('paused', 0, true); metti('playing', 0, false); metti('ended', 0, false); metti('currentTime', 0, 0);
+  metti('duration', 0, NaN); metti('muted', 0, false); metti('volume', 0, 1);
+  metti('isPictureInPicture', 0, false); metti('destroy', 0); metti('once', 1);
+  // Il player vero: i metodi qui inoltrano a lui, i comandi messi da parte partono in ordine.
+  p.__adotta = function (vero) {
+    if (p.__vero || fallito || !vero) {
+      return;
+    }
+    p.__vero = vero;
+    p.__segnaposto = null;
+    var fila = coda.splice(0);
+    for (var i = 0; i < fila.length; i++) {
+      var c = fila[i];
+      try {
+        var r = typeof vero[c[0]] === 'function' ? vero[c[0]].apply(vero, c[1]) : undefined;
+        if (c[2]) {
+          (r && typeof r.then === 'function' ? r : Promise.resolve(r)).then(c[2], c[3]);
+        }
+      } catch (x) {
+        if (c[3]) {
+          c[3](x);
+        }
+      }
+    }
+  };
+  // Lo script del player non arriva (404 di un video ritirato, rete): i play in attesa e quelli dopo si rifiutano.
+  p.__fallisci = function () {
+    if (p.__vero || fallito) {
+      return;
+    }
+    fallito = new Error('Video non disponibile');
+    p.__segnaposto = null;
+    var fila = coda.splice(0);
+    for (var i = 0; i < fila.length; i++) {
+      if (fila[i][3]) {
+        fila[i][3](fallito);
+      }
+    }
+  };
+  // Un player non nostro messo qui (Vidalytics nel ripiego del pilota) viene adottato.
+  var attuale = p;
+  try {
+    Object.defineProperty(d, 'player', {
+      configurable: true,
+      enumerable: true,
+      get: function () { return attuale; },
+      set: function (x) {
+        if (x && x !== p && !x.__svp) {
+          p.__adotta(x);
+        }
+        attuale = x || p;
+      }
+    });
+  } catch (x) {
+    // Il caricatore della landing ha gia' il suo setter (non configurabile): il segnaposto passa da li'
+    // e poi si guarda la proprieta' finche' un player non nostro ci arriva, per al piu' 2 minuti.
+    d.player = p;
+    var giri = 0;
+    var guarda = function () {
+      if (p.__vero || fallito) {
+        return;
+      }
+      var y2 = null;
+      try { y2 = d.player; } catch (z) {}
+      if (y2 && y2 !== p && !y2.__svp) {
+        p.__adotta(y2);
+        return;
+      }
+      if (++giri <= 480) {
+        setTimeout(guarda, 250);
+      }
+    };
+    setTimeout(guarda, 250);
+  }
+})(window, "vidalytics_embed_Qo7FZ9rSbkFfkS5q");</script>
+        <script src="https://gs-crm.tauruslink.com/vsl/0fa3485590fdd389.js?v=ce86a34f" defer onerror="try{window._vidalytics.embeds[&quot;vidalytics_embed_Qo7FZ9rSbkFfkS5q&quot;].player.__fallisci()}catch(e){}"></script>
       </div>
     </section>
 
